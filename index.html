@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3ead8">
+<meta name="color-scheme" content="light">
+<title>独楽道場 — 糸を引いて、傾きを保つ</title>
+<meta name="description" content="糸引きのタイミングで回転を決め、傾きを左右で支えて長く回す独楽の道場。独楽の解放・技・自己ベストつき。">
+<style>
+:root{
+  --paper:#f3ead8; --paper2:#eadfc6; --ink:#26221c; --muted:#5c5344;
+  --indigo:#274156; --indigo2:#1b2f40; --shu:#b33a2b; --wood:#b07a45;
+  --gold:#8a6a1f; --line:rgba(38,34,28,.18); --card:#fbf6ea;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  line-height:1.65;touch-action:manipulation}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(30px,5vw,44px);
+  margin:0;letter-spacing:.08em}
+h1 .en{display:block;font-size:12px;letter-spacing:.34em;color:var(--muted);font-family:inherit}
+.lede{margin:2px 0 14px;color:var(--muted);max-width:62ch}
+.rank-seal{margin-left:auto;text-align:center;border:2px solid var(--shu);color:var(--shu);
+  border-radius:8px;padding:6px 14px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+  transform:rotate(-2deg);background:rgba(179,58,43,.05)}
+.rank-seal small{display:block;font-size:11px;letter-spacing:.3em}
+.rank-seal strong{font-size:20px;letter-spacing:.12em}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:18px;align-items:start}
+.stage{background:var(--indigo2);border-radius:18px;padding:12px;
+  box-shadow:0 1px 2px rgba(27,47,64,.25),0 12px 32px rgba(27,47,64,.22)}
+canvas{display:block;width:100%;height:auto;border-radius:10px;background:#c99a63}
+.meters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px;color:#f3ead8}
+.meter{background:rgba(243,234,216,.08);border:1px solid rgba(243,234,216,.22);
+  border-radius:10px;padding:8px 12px}
+.meter small{display:block;font-size:11px;letter-spacing:.22em;color:#cdbf9f}
+.meter b{font-size:24px;font-variant-numeric:tabular-nums;font-weight:600}
+.meter span{font-size:12px;color:#cdbf9f;margin-left:2px}
+.tiltbar{position:relative;height:10px;background:rgba(243,234,216,.16);border-radius:5px;margin-top:6px}
+.tiltbar i{position:absolute;top:-3px;width:16px;height:16px;border-radius:50%;
+  background:var(--shu);border:2px solid #f3ead8;left:50%;transform:translateX(-50%)}
+.tiltbar::before{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;background:rgba(243,234,216,.5)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;box-shadow:0 1px 2px rgba(38,34,28,.08),0 8px 24px rgba(38,34,28,.07)}
+.panel h2{font-size:15px;margin:0 0 10px;letter-spacing:.14em}
+.panel+.panel{margin-top:16px}
+.gauge{position:relative;height:22px;border:1px solid var(--line);border-radius:6px;
+  background:linear-gradient(90deg,#e7dcc0 0 80%,#d9e4c8 80% 93%,#ecc9c2 93% 100%);overflow:hidden}
+.gauge i{position:absolute;inset:0;width:0;background:rgba(39,65,86,.55)}
+.gauge-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+  background:#fffdf6;color:var(--ink);min-height:44px;padding:8px 14px}
+button:hover{border-color:rgba(38,34,28,.4)}
+button:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.pull{width:100%;margin-top:12px;background:var(--shu);border-color:var(--shu);color:#fff8ec;
+  font-size:18px;font-weight:700;letter-spacing:.1em;padding:14px;user-select:none;-webkit-user-select:none}
+.pull:active{background:#9c3123}
+.lean{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.lean button{font-size:17px;padding:12px;user-select:none;-webkit-user-select:none}
+.msg{min-height:3.2em;margin:12px 2px 0;color:var(--muted)}
+.msg strong{color:var(--ink)}
+.shelf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.top-card{text-align:left;padding:10px 12px;display:block;width:100%}
+.top-card .dot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-3px;
+  margin-right:8px;border:2px solid rgba(38,34,28,.25)}
+.top-card b{display:block;font-size:15px}
+.top-card small{color:var(--muted);display:block;line-height:1.45}
+.top-card[aria-pressed="true"]{border-color:var(--indigo);box-shadow:inset 0 0 0 1px var(--indigo)}
+.top-card.locked{opacity:.55}
+.tricks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tricks li{display:flex;gap:10px;align-items:baseline;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.tricks .mark{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);
+  display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.tricks li.done .mark{background:var(--shu);border-color:var(--shu);color:#fff8ec}
+.tricks small{color:var(--muted);display:block}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stats small{display:block;color:var(--muted);font-size:11px;letter-spacing:.18em}
+.stats b{font-size:20px}
+.howto{color:var(--muted);font-size:14px;margin:14px 2px 0;max-width:72ch}
+kbd{background:#fffdf6;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;
+  padding:0 6px;font-family:inherit;font-size:13px}
+@media (max-width:820px){.layout{grid-template-columns:1fr}.rank-seal{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>独楽道場<span class="en">KOMA DŌJŌ — SPINNING TOP DOJO</span></h1>
+    <div class="rank-seal"><small>位</small><strong id="rank">糸の見習い</strong></div>
+  </header>
+  <p class="lede">糸を引く強さで回転が決まり、あとは傾きとの勝負。回転が落ちるほど独楽はふらつく。
+  左右に支えて、一秒でも長く回し続けよう。</p>
+
+  <div class="layout">
+    <section class="stage" aria-label="独楽の舞台">
+      <canvas id="cv" width="720" height="520" aria-label="木の床の上で回る独楽"></canvas>
+      <div class="meters">
+        <div class="meter"><small>回転</small><b id="rpm">0</b><span>rpm</span></div>
+        <div class="meter"><small>時間</small><b id="time">0.0</b><span>秒</span></div>
+        <div class="meter"><small>傾き</small>
+          <div class="tiltbar" aria-hidden="true"><i id="tiltDot"></i></div>
+          <span id="tiltText">まっすぐ</span></div>
+      </div>
+    </section>
+
+    <div>
+      <section class="panel" aria-label="操作">
+        <h2>糸引き</h2>
+        <div class="gauge" aria-hidden="true"><i id="gaugeFill"></i></div>
+        <div class="gauge-labels"><span>弱い</span><span>芯（80〜93）</span><span>引きすぎ</span></div>
+        <button class="pull" id="pullBtn">押して溜め、離して引く</button>
+        <div class="lean">
+          <button id="leftBtn" aria-label="左へ支える">◀ 左へ支える</button>
+          <button id="rightBtn" aria-label="右へ支える">右へ支える ▶</button>
+        </div>
+        <p class="msg" id="msg" aria-live="polite">独楽を選んで、糸を引いてみよう。ボタンか <kbd>Space</kbd> を押している間、力が溜まる。</p>
+      </section>
+
+      <section class="panel" aria-label="独楽の棚">
+        <h2>独楽の棚</h2>
+        <div class="shelf" id="shelf"></div>
+      </section>
+
+      <section class="panel" aria-label="記録と技">
+        <h2>記録</h2>
+        <div class="stats">
+          <div><small>自己ベスト</small><b id="best">—</b></div>
+          <div><small>回した回数</small><b id="spins">0</b></div>
+          <div><small>通算</small><b id="total">0</b></div>
+        </div>
+        <h2 style="margin-top:18px">技の帖</h2>
+        <ul class="tricks" id="tricks"></ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="howto">遊び方: ①「押して溜め、離して引く」を押している間ゲージが往復する。「芯」の帯で離すと一番よく回る。
+  引きすぎると糸が滑る。②回り始めたら <kbd>←</kbd><kbd>→</kbd>（または <kbd>A</kbd>/<kbd>D</kbd>、画面のボタン長押し）で傾きを支える。
+  傾いた向きと反対へ支えるのがコツ。③傾きが限界を超えるか、回転が落ち切ると倒れる。長く回すほど、重く安定した独楽が開く。</p>
+</div>
+
+<script>
+"use strict";
+/*PURE*/
+const TOPS=[
+ {id:"ki",   name:"木の独楽",   color:"#b07a45", stripe:"#7c4f27", maxRpm:1700, decay:30, unstable:1.15, control:2.2, unlock:0,  note:"軽くて素直。まずこれで糸引きを覚える"},
+ {id:"tetsu",name:"鉄芯の独楽", color:"#5a6672", stripe:"#333c45", maxRpm:1950, decay:24, unstable:1.22, control:2.0,unlock:20, note:"重くて長く回るが、支えの効きは鈍い"},
+ {id:"gin",  name:"銀の独楽",   color:"#b9c2c9", stripe:"#7e8b94", maxRpm:2150, decay:20, unstable:1.3,  control:1.85,unlock:35, note:"よく回り、よくふらつく上級者向け"},
+ {id:"ou",   name:"王の独楽",   color:"#8a6a1f", stripe:"#5e470f", maxRpm:2350, decay:17, unstable:1.4,  control:1.7, unlock:50, note:"道場の宝。回し切れば伝説になる"},
+];
+const TRICKS=[
+ {id:"sweet",  name:"芯を引く",   desc:"糸引きを「芯」の帯で決める"},
+ {id:"t30",    name:"三十秒",     desc:"一度に30秒回す"},
+ {id:"t60",    name:"一分",       desc:"一度に60秒回す"},
+ {id:"recover",name:"立て直し",   desc:"大きく傾いてから、まっすぐに戻す"},
+ {id:"three",  name:"三つの独楽", desc:"3種類の独楽で回す"},
+ {id:"marathon",name:"通算五分",  desc:"通算300秒回す"},
+];
+const FALL_TILT=0.95, STOP_RPM=220;
+function windToRpm(power,top){
+  power=Math.max(0,Math.min(100,power));
+  let f=0.35+0.6*(power/100);
+  const sweet=power>=80&&power<=93;
+  if(sweet)f+=0.05;
+  if(power>96)f*=0.72;               // 引きすぎると糸が滑る
+  return {rpm:Math.round(top.maxRpm*Math.min(1,f)), sweet, slipped:power>96};
+}
+function newRun(rpm){return {rpm,theta:0.04,omega:0,time:0,maxTilt:0.04,recovered:false,phase:0};}
+// input: -1(左へ支える) / 0 / 1(右へ)。rand: 0..1
+function stepRun(s,input,dt,top,rand){
+  s.time+=dt;
+  const scrape=Math.max(0,Math.abs(s.theta)-0.35)*90;
+  s.rpm-=(top.decay+scrape)*dt;
+  const grip=Math.max(0.15,Math.min(1,s.rpm/top.maxRpm)); // 回転が落ちると支えが効かない
+  const instability=top.unstable*(1.25-grip);              // 回転が落ちるとふらつく
+  const drift=(rand-0.5)*2*2.4*(1.15-grip);
+  const acc=instability*Math.sin(s.theta)*2.8 + drift + input*top.control*(0.55+0.45*grip);
+  // 突風のようなふらつき: 回転が落ちるほど大きく跳ねる
+  const gust=(0.22+0.6*(1-grip))*(top.unstable/1.15);
+  if(rand<0.003)s.omega-=gust; else if(rand>0.997)s.omega+=gust;
+  s.omega+=acc*dt;
+  s.omega*=Math.exp(-1.1*dt);
+  s.theta+=s.omega*dt;
+  s.phase+=(s.rpm/60)*Math.PI*2*dt;
+  s.maxTilt=Math.max(s.maxTilt,Math.abs(s.theta));
+  if(s.maxTilt>0.55&&Math.abs(s.theta)<0.15)s.recovered=true;
+  if(Math.abs(s.theta)>=FALL_TILT)return "fell";
+  if(s.rpm<=STOP_RPM)return "stopped";
+  return "spinning";
+}
+function rankFor(best,trickCount){
+  const p=best+trickCount*8;
+  if(p>=110)return "独楽の主";
+  if(p>=85)return "糸引き名人";
+  if(p>=62)return "回し手";
+  if(p>=42)return "支え上手";
+  if(p>=24)return "糸引き見習い";
+  return "糸の見習い";
+}
+function sanitize(raw){
+  const d={best:{},spins:0,totalTime:0,tricks:[],topsUsed:[],selected:"ki"};
+  if(!raw||typeof raw!=="object")return d;
+  if(raw.best&&typeof raw.best==="object")
+    for(const t of TOPS){const v=raw.best[t.id];
+      if(typeof v==="number"&&isFinite(v)&&v>0&&v<3600)d.best[t.id]=Math.round(v*10)/10;}
+  if(Number.isInteger(raw.spins)&&raw.spins>=0&&raw.spins<100000)d.spins=raw.spins;
+  if(typeof raw.totalTime==="number"&&isFinite(raw.totalTime)&&raw.totalTime>=0&&raw.totalTime<1e7)
+    d.totalTime=Math.round(raw.totalTime*10)/10;
+  if(Array.isArray(raw.tricks))
+    d.tricks=[...new Set(raw.tricks.filter(id=>TRICKS.some(t=>t.id===id)))];
+  if(Array.isArray(raw.topsUsed))
+    d.topsUsed=[...new Set(raw.topsUsed.filter(id=>TOPS.some(t=>t.id===id)))];
+  if(TOPS.some(t=>t.id===raw.selected))d.selected=raw.selected;
+  return d;
+}
+function unlocked(top,data){
+  const best=Math.max(0,...Object.values(data.best));
+  return best>=top.unlock;
+}
+function earnedTricks(run,data,sweet){
+  const got=[];
+  const has=id=>data.tricks.includes(id);
+  if(sweet&&!has("sweet"))got.push("sweet");
+  if(run.time>=30&&!has("t30"))got.push("t30");
+  if(run.time>=60&&!has("t60"))got.push("t60");
+  if(run.recovered&&!has("recover"))got.push("recover");
+  if(data.topsUsed.length>=3&&!has("three"))got.push("three");
+  if(data.totalTime>=300&&!has("marathon"))got.push("marathon");
+  return got;
+}
+/*ENDPURE*/
+
+const $=id=>document.getElementById(id);
+const KEY="koma-dojo-v1";
+let data;
+try{data=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"));}catch(e){data=sanitize(null);}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(data));}
+  catch(e){$("msg").textContent="記録を保存できなかった（ブラウザの保存領域を確認してほしい）。";}
+}
+let top=TOPS.find(t=>t.id===data.selected)||TOPS[0];
+if(!unlocked(top,data))top=TOPS[0];
+let mode="idle";           // idle | winding | spinning | done
+let power=0,powerDir=1,sweetHit=false;
+let run=null,lastTs=0,leanInput=0;
+const keys={};
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function fmt(s){return s>=60?Math.floor(s/60)+"分"+(s%60).toFixed(0)+"秒":s.toFixed(1)+"秒";}
+function bestOverall(){return Math.max(0,...Object.values(data.best));}
+
+function renderShelf(){
+  $("shelf").innerHTML=TOPS.map(t=>{
+    const open=unlocked(t,data),b=data.best[t.id];
+    return `<button class="top-card${open?"":" locked"}" data-top="${t.id}" ${open?"":"disabled"}
+      aria-pressed="${t.id===top.id}">
+      <span class="dot" style="background:${t.color}"></span><b style="display:inline">${t.name}</b>
+      <small>${open?t.note:"自己ベスト"+t.unlock+"秒で開く"}</small>
+      <small>${b?"ベスト "+fmt(b):"まだ回していない"}</small></button>`;
+  }).join("");
+  document.querySelectorAll("[data-top]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      if(mode==="spinning"||mode==="winding")return;
+      top=TOPS.find(t=>t.id===btn.dataset.top);data.selected=top.id;save();
+      renderShelf();draw(0);
+      $("msg").innerHTML=`<strong>${top.name}</strong> を選んだ。糸を引こう。`;
+    });
+  });
+}
+function renderRecords(){
+  $("rank").textContent=rankFor(bestOverall(),data.tricks.length);
+  $("best").textContent=bestOverall()?fmt(bestOverall()):"—";
+  $("spins").textContent=data.spins;
+  $("total").textContent=fmt(data.totalTime);
+  $("tricks").innerHTML=TRICKS.map(t=>{
+    const done=data.tricks.includes(t.id);
+    return `<li class="${done?"done":""}"><span class="mark">${done?"✓":"・"}</span>
+      <span>${t.name}<small>${t.desc}</small></span></li>`;
+  }).join("");
+}
+
+const cv=$("cv"),ctx=cv.getContext("2d");
+function draw(theta){
+  const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  // 床板
+  for(let i=0;i<6;i++){ctx.fillStyle=i%2?"#c08a52":"#c99a63";ctx.fillRect(0,i*H/6,W,H/6);}
+  ctx.strokeStyle="rgba(90,58,30,.35)";ctx.lineWidth=2;
+  for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(0,i*H/6);ctx.lineTo(W,i*H/6);ctx.stroke();}
+  const cx=W/2,tipY=H*0.78;
+  // 土俵の円
+  ctx.strokeStyle="rgba(243,234,216,.75)";ctx.lineWidth=5;
+  ctx.beginPath();ctx.ellipse(cx,tipY+8,250,52,0,0,Math.PI*2);ctx.stroke();
+  const rpm=run?Math.max(0,run.rpm):0;
+  // 影
+  ctx.fillStyle="rgba(60,38,18,.30)";
+  ctx.beginPath();ctx.ellipse(cx+theta*130,tipY+14,86,16,0,0,Math.PI*2);ctx.fill();
+  ctx.save();
+  ctx.translate(cx,tipY);ctx.rotate(theta);
+  const bodyH=170,bodyW=104;
+  // 胴（円錐）
+  const grad=ctx.createLinearGradient(-bodyW,0,bodyW,0);
+  grad.addColorStop(0,top.stripe);grad.addColorStop(.5,top.color);grad.addColorStop(1,top.stripe);
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  ctx.moveTo(0,0);ctx.lineTo(-bodyW,-bodyH*0.62);
+  ctx.quadraticCurveTo(0,-bodyH*0.78,bodyW,-bodyH*0.62);
+  ctx.closePath();ctx.fill();
+  // 回転の縞
+  ctx.save();ctx.clip();
+  const phase=run?run.phase:0,blur=reduced?0.25:Math.min(0.85,rpm/1600);
+  for(let i=0;i<6;i++){
+    const x=Math.sin(phase+i*Math.PI/3)*bodyW;
+    ctx.fillStyle=`rgba(243,234,216,${0.10+0.35*blur*Math.abs(Math.cos(phase+i*Math.PI/3))})`;
+    ctx.fillRect(x-7,-bodyH,14,bodyH);
+  }
+  ctx.fillStyle="rgba(38,34,28,.28)";ctx.fillRect(-bodyW,-bodyH*0.66,bodyW*2,10);
+  ctx.restore();
+  // 軸と頭
+  ctx.fillStyle=top.stripe;ctx.fillRect(-7,-bodyH,14,bodyH*0.4);
+  ctx.beginPath();ctx.arc(0,-bodyH-8,17,0,Math.PI*2);ctx.fillStyle="#b33a2b";ctx.fill();
+  ctx.beginPath();ctx.arc(0,2,6,0,Math.PI*2);ctx.fillStyle="#26221c";ctx.fill();
+  ctx.restore();
+  if(mode==="idle"||mode==="done"){
+    ctx.fillStyle="rgba(38,34,28,.65)";
+    ctx.font="600 21px 'Hiragino Kaku Gothic ProN',sans-serif";ctx.textAlign="center";
+    ctx.fillText(mode==="done"?"倒れた。もう一度糸を引こう":"糸を引くと回り出す",cx,64);
+  }
+}
+function renderMeters(){
+  $("rpm").textContent=run?Math.max(0,Math.round(run.rpm)):0;
+  $("time").textContent=run?run.time.toFixed(1):"0.0";
+  const th=run?run.theta:0;
+  $("tiltDot").style.left=(50+Math.max(-1,Math.min(1,th/FALL_TILT))*48)+"%";
+  $("tiltText").textContent=!run||mode!=="spinning"?"まっすぐ":
+    Math.abs(th)<0.15?"まっすぐ":Math.abs(th)<0.45?(th>0?"右へ傾く":"左へ傾く"):
+    Math.abs(th)<0.7?(th>0?"右へ大きく傾く！":"左へ大きく傾く！"):"倒れそう！";
+}
+
+function startWind(){
+  if(mode==="spinning"||mode==="winding")return;
+  mode="winding";power=0;powerDir=1;run=null;
+  $("msg").textContent="溜めている…「芯」の帯で離そう。";
+}
+function releaseWind(){
+  if(mode!=="winding")return;
+  const w=windToRpm(power,top);
+  sweetHit=w.sweet;
+  run=newRun(w.rpm);mode="spinning";
+  $("gaugeFill").style.width="0%";
+  $("msg").innerHTML=w.slipped?"<strong>引きすぎて糸が滑った。</strong>傾きを支えよう。":
+    w.sweet?"<strong>芯を引いた！</strong>よく回っている。傾きを支えよう。":
+    "回り出した。傾いた向きと反対へ支えよう。";
+}
+function finishRun(how){
+  mode="done";
+  const t=Math.round(run.time*10)/10;
+  const prevBest=data.best[top.id]||0,prevUnlocked=TOPS.filter(x=>unlocked(x,data)).map(x=>x.id);
+  data.spins++;data.totalTime=Math.round((data.totalTime+t)*10)/10;
+  if(!data.topsUsed.includes(top.id))data.topsUsed.push(top.id);
+  if(t>prevBest)data.best[top.id]=t;
+  const got=earnedTricks(run,data,sweetHit);
+  data.tricks.push(...got);
+  const newly=TOPS.filter(x=>unlocked(x,data)&&!prevUnlocked.includes(x.id));
+  save();renderShelf();renderRecords();renderMeters();draw(run.theta);
+  const parts=[how==="fell"?`<strong>${fmt(t)}</strong> で倒れた。`:`<strong>${fmt(t)}</strong> 回って、静かに止まった。`];
+  if(t>prevBest&&prevBest>0)parts.push("自己ベスト更新！");
+  if(got.length)parts.push("技「"+got.map(id=>TRICKS.find(x=>x.id===id).name).join("」「")+"」を覚えた。");
+  if(newly.length)parts.push(newly.map(x=>x.name).join("と")+"が開いた。棚から選べる。");
+  $("msg").innerHTML=parts.join(" ");
+}
+function frame(ts){
+  const dt=Math.min(0.05,(ts-lastTs)/1000||0);lastTs=ts;
+  if(mode==="winding"){
+    power+=powerDir*95*dt;
+    if(power>=100){power=100;powerDir=-1;}
+    if(power<=0){power=0;powerDir=1;}
+    $("gaugeFill").style.width=power+"%";
+  }else if(mode==="spinning"&&run){
+    const input=(keys.right?1:0)-(keys.left?1:0)+leanInput;
+    const res=stepRun(run,Math.max(-1,Math.min(1,input)),dt,top,Math.random());
+    draw(run.theta);renderMeters();
+    if(res!=="spinning")finishRun(res);
+  }
+  requestAnimationFrame(frame);
+}
+
+const pull=$("pullBtn");
+pull.addEventListener("pointerdown",e=>{e.preventDefault();pull.setPointerCapture(e.pointerId);startWind();});
+pull.addEventListener("pointerup",releaseWind);
+pull.addEventListener("pointercancel",releaseWind);
+function bindLean(id,dir){
+  const b=$(id);
+  b.addEventListener("pointerdown",e=>{e.preventDefault();leanInput=dir;});
+  const off=()=>{if(leanInput===dir)leanInput=0;};
+  b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off);
+}
+bindLean("leftBtn",-1);bindLean("rightBtn",1);
+addEventListener("keydown",e=>{
+  if(e.repeat)return;
+  if(e.code==="Space"){e.preventDefault();startWind();}
+  if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A"){keys.left=true;e.preventDefault();}
+  if(e.key==="ArrowRight"||e.key==="d"||e.key==="D"){keys.right=true;e.preventDefault();}
+});
+addEventListener("keyup",e=>{
+  if(e.code==="Space"){e.preventDefault();releaseWind();}
+  if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A")keys.left=false;
+  if(e.key==="ArrowRight"||e.key==="d"||e.key==="D")keys.right=false;
+});
+
+renderShelf();renderRecords();draw(0);renderMeters();
+requestAnimationFrame(frame);
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
