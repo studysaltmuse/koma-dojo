@@ -244,8 +244,8 @@ function save(){
   try{localStorage.setItem(KEY,JSON.stringify(data));}
   catch(e){$("msg").textContent="記録を保存できなかった（ブラウザの保存領域を確認してほしい）。";}
 }
-let top=TOPS.find(t=>t.id===data.selected)||TOPS[0];
-if(!unlocked(top,data))top=TOPS[0];
+let curTop=TOPS.find(t=>t.id===data.selected)||TOPS[0];
+if(!unlocked(curTop,data))curTop=TOPS[0];
 let mode="idle";           // idle | winding | spinning | done
 let power=0,powerDir=1,sweetHit=false;
 let run=null,lastTs=0,leanInput=0;
@@ -259,7 +259,7 @@ function renderShelf(){
   $("shelf").innerHTML=TOPS.map(t=>{
     const open=unlocked(t,data),b=data.best[t.id];
     return `<button class="top-card${open?"":" locked"}" data-top="${t.id}" ${open?"":"disabled"}
-      aria-pressed="${t.id===top.id}">
+      aria-pressed="${t.id===curTop.id}">
       <span class="dot" style="background:${t.color}"></span><b style="display:inline">${t.name}</b>
       <small>${open?t.note:"自己ベスト"+t.unlock+"秒で開く"}</small>
       <small>${b?"ベスト "+fmt(b):"まだ回していない"}</small></button>`;
@@ -267,9 +267,9 @@ function renderShelf(){
   document.querySelectorAll("[data-top]").forEach(btn=>{
     btn.addEventListener("click",()=>{
       if(mode==="spinning"||mode==="winding")return;
-      top=TOPS.find(t=>t.id===btn.dataset.top);data.selected=top.id;save();
+      curTop=TOPS.find(t=>t.id===btn.dataset.top);data.selected=curTop.id;save();
       renderShelf();draw(0);
-      $("msg").innerHTML=`<strong>${top.name}</strong> を選んだ。糸を引こう。`;
+      $("msg").innerHTML=`<strong>${curTop.name}</strong> を選んだ。糸を引こう。`;
     });
   });
 }
@@ -306,7 +306,7 @@ function draw(theta){
   const bodyH=170,bodyW=104;
   // 胴（円錐）
   const grad=ctx.createLinearGradient(-bodyW,0,bodyW,0);
-  grad.addColorStop(0,top.stripe);grad.addColorStop(.5,top.color);grad.addColorStop(1,top.stripe);
+  grad.addColorStop(0,curTop.stripe);grad.addColorStop(.5,curTop.color);grad.addColorStop(1,curTop.stripe);
   ctx.fillStyle=grad;
   ctx.beginPath();
   ctx.moveTo(0,0);ctx.lineTo(-bodyW,-bodyH*0.62);
@@ -323,7 +323,7 @@ function draw(theta){
   ctx.fillStyle="rgba(38,34,28,.28)";ctx.fillRect(-bodyW,-bodyH*0.66,bodyW*2,10);
   ctx.restore();
   // 軸と頭
-  ctx.fillStyle=top.stripe;ctx.fillRect(-7,-bodyH,14,bodyH*0.4);
+  ctx.fillStyle=curTop.stripe;ctx.fillRect(-7,-bodyH,14,bodyH*0.4);
   ctx.beginPath();ctx.arc(0,-bodyH-8,17,0,Math.PI*2);ctx.fillStyle="#b33a2b";ctx.fill();
   ctx.beginPath();ctx.arc(0,2,6,0,Math.PI*2);ctx.fillStyle="#26221c";ctx.fill();
   ctx.restore();
@@ -350,7 +350,7 @@ function startWind(){
 }
 function releaseWind(){
   if(mode!=="winding")return;
-  const w=windToRpm(power,top);
+  const w=windToRpm(power,curTop);
   sweetHit=w.sweet;
   run=newRun(w.rpm);mode="spinning";
   $("gaugeFill").style.width="0%";
@@ -361,10 +361,10 @@ function releaseWind(){
 function finishRun(how){
   mode="done";
   const t=Math.round(run.time*10)/10;
-  const prevBest=data.best[top.id]||0,prevUnlocked=TOPS.filter(x=>unlocked(x,data)).map(x=>x.id);
+  const prevBest=data.best[curTop.id]||0,prevUnlocked=TOPS.filter(x=>unlocked(x,data)).map(x=>x.id);
   data.spins++;data.totalTime=Math.round((data.totalTime+t)*10)/10;
-  if(!data.topsUsed.includes(top.id))data.topsUsed.push(top.id);
-  if(t>prevBest)data.best[top.id]=t;
+  if(!data.topsUsed.includes(curTop.id))data.topsUsed.push(curTop.id);
+  if(t>prevBest)data.best[curTop.id]=t;
   const got=earnedTricks(run,data,sweetHit);
   data.tricks.push(...got);
   const newly=TOPS.filter(x=>unlocked(x,data)&&!prevUnlocked.includes(x.id));
@@ -384,7 +384,7 @@ function frame(ts){
     $("gaugeFill").style.width=power+"%";
   }else if(mode==="spinning"&&run){
     const input=(keys.right?1:0)-(keys.left?1:0)+leanInput;
-    const res=stepRun(run,Math.max(-1,Math.min(1,input)),dt,top,Math.random());
+    const res=stepRun(run,Math.max(-1,Math.min(1,input)),dt,curTop,Math.random());
     draw(run.theta);renderMeters();
     if(res!=="spinning")finishRun(res);
   }
